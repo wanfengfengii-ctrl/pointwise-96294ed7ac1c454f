@@ -1,18 +1,14 @@
-from . import credentials, envelope, pcm
-from .address import SLOT, address
+from . import envelope, pcm, tree
+from .address import address
 
 
-def capture(image, person, frame, raw):
+def capture(nodes, person, frame, raw):
     label = address(person, frame)
-    if person in credentials.roster(image):
+    scalar = tree.value_for(nodes, person)
+    if scalar is None:
         raise ValueError('consent withdrawn')
-    key = credentials.recording_key(image, person)
-    return label, envelope.seal(key, label, pcm.validate(raw))
+    return label, envelope.seal(scalar, label, pcm.validate(raw))
 
 
-def playback(image, label, blob):
-    person, _ = SLOT.unpack(label)
-    key = credentials.recording_key(image, person)
-    if key is None:
-        return None
-    return envelope.unseal(key, label, blob)
+def playback(nodes, label, blob):
+    return envelope.read(nodes, label, blob)
